@@ -11,10 +11,11 @@ import { useIntl } from "react-intl";
 import * as styles from "styles/components.css";
 import { GridMapperTab } from "./grid_mapper/grid_mapper_tab";
 import { InspectorTab } from "./inspector/inspector_tab";
+import { ProductUpdateTab } from "./product_update/product_update_tab";
 import { TemplatesTab } from "./templates/templates_tab";
 import { useFlyerWorkspace } from "./workspace/use_flyer_workspace";
 
-type TabId = "inspector" | "mapper" | "templates";
+type TabId = "inspector" | "mapper" | "templates" | "update";
 
 export const App = () => {
   const intl = useIntl();
@@ -50,6 +51,13 @@ export const App = () => {
                     "Tab for saving, loading and importing templates",
                 })}
               </Tab>
+              <Tab id="update" onClick={select}>
+                {intl.formatMessage({
+                  defaultMessage: "Update Product",
+                  description:
+                    "Tab for changing one product's text on the page",
+                })}
+              </Tab>
             </TabList>
             <TabPanels>
               <TabPanel id="inspector">
@@ -66,6 +74,9 @@ export const App = () => {
                     setTab("mapper");
                   }}
                 />
+              </TabPanel>
+              <TabPanel id="update">
+                <ProductUpdateTab ws={ws} />
               </TabPanel>
             </TabPanels>
           </Rows>

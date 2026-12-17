@@ -62,6 +62,35 @@ Nothing here writes to the design either: every read opens a session and returns
 
 No spreadsheet import and no automatic flyer updates: the design is never changed. Those come next, on top of the templates made here; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Phase 3: Update one product (writes to the design)
+
+The **Update Product** tab changes the text of one mapped product on the current page, keeping its Canva design. It is the only part of the app that writes to the design.
+
+1. **Read page**, choose a saved **Template** and a **Product slot**. The tab shows the current text of every mapped field ("In Canva now: …").
+2. Edit any of: **English name**, **Chinese name**, **Size**, **Price**, **Regular price**, **FOR quantity**, **Unit**. Fields the template doesn't map are listed as not mapped; fields that can't be written safely are disabled with the reason.
+3. **Review changes** shows every text before and after. Tick **I've checked these changes**, then **Apply … to the design**.
+4. After applying, the page is read again and the editor shows the new values. Canva's own **Undo** (Ctrl+Z) reverts the update.
+
+**How prices are written**
+
+- **Price** goes to the mapped **dollars** and **cents** elements ("3" + "99" → "5" + "49"). If the dollars element holds a whole price such as "$3.99", the full price is written there. With no cents element, only whole-dollar prices are accepted.
+- **Regular price** replaces only the number inside its text: "Reg. $4.99" → "Reg. $5.49". "$", "Reg.", "/lb", "¢" and other wording stay.
+- **FOR quantity** replaces only the number: "2 FOR" → "3 FOR".
+- Prices are typed as `3.99`, `$3.99`, `3`, `.99` or `79¢`, and handled as whole cents (no rounding errors).
+
+**How formatting is kept.** Elements are updated in place with the Design Editing API's `RichtextRange.replaceText`; nothing is deleted or recreated, and positions, sizes, rotation and alignment are never touched. Only the characters that change are replaced ("$4.99" → "$5.49" rewrites "4" and "99"), and a replacement never spans two differently formatted parts of a text, so a big dollar figure next to small cents keeps both sizes. After writing, the app reads each text back: the text must match exactly, and the new characters must have the font, size, colour, weight and other formatting of the characters they replaced. Inline formatting that Canva didn't carry over is set back; if a font or size can't be set back, nothing is saved.
+
+**Safety checks.** Before showing the editor, and again inside the editing session right before writing, the app:
+
+- re-finds every field by its fingerprint and validates the template against the page (a template that doesn't fit the page blocks everything);
+- uses **confirmed** mappings only. Suggested ones must be confirmed in Grid Mapper and saved with **Update** in the Templates tab;
+- blocks fields whose element is **missing**, only **weakly matched**, **ambiguous** (another element matches as well, or elements are stacked), **locked** (or in a locked group or on a locked page), **not text**, or mapped to two fields;
+- checks that the page still gives exactly the changes you reviewed, and that each element's text is still what you saw.
+
+If anything differs, nothing is written and the tab says why. Changes are saved with `session.sync()` only after every write has been checked; if any write fails, the session is dropped without syncing, so the design is left exactly as it was.
+
+**Not in this phase:** image replacement, spreadsheet import, updating several products at once, and badge logic.
+
 ## Test it in Canva without downloading the source code
 
 GitHub builds the app on every push (workflow **Build app bundle**, `.github/workflows/build.yml`): it runs lint, type checks, format check, unit tests and the production build, and keeps the bundle as a download.
@@ -69,7 +98,7 @@ GitHub builds the app on every push (workflow **Build app bundle**, `.github/wor
 1. On GitHub, open the repository's **Actions** tab, choose **Build app bundle** and click the latest green run for the branch you want (`main`, or a `claude/...` branch). You can also start a run with **Run workflow**.
 2. At the bottom of the run's **Summary** page, under **Artifacts**, download **canva-app-bundle**. It is a zip; extract it to get `app.js` (and `messages_en.json`).
 3. In the [Canva Developer Portal](https://www.canva.com/developers/apps), open your app and upload `app.js` as its JavaScript bundle, the same way you uploaded the Phase 1 bundle (replace the previous file).
-4. Make sure the app has the **Read design content** permission (it is in `canva-app.json`; already set if Phase 1 worked).
+4. Make sure the app has both design content permissions, read (`canva:design:content:read`) and write (`canva:design:content:write`). Both are in `canva-app.json` and have been since Phase 1; if Canva reports a permission error, enable them for the app in the Developer Portal (or run `canva apps config push`).
 5. Click **Preview** to open the app in a design, open one of your flyers, and work through the checklist below.
 
 **Checklist on a real flyer**
@@ -82,7 +111,17 @@ GitHub builds the app on every push (workflow **Build app bundle**, `.github/wor
 - [ ] **Templates**: save with store and variant, **Start a new mapping**, then **Load and check**: it should say the template matches.
 - [ ] Duplicate the flyer page (or the design), change a few prices, move a card slightly, then **Load and check** there: moved or changed fields are reported for review, not silently lost.
 - [ ] **Export all templates as JSON**, delete the template, import the JSON back.
-- [ ] The design itself is unchanged (no edits in Canva's version history).
+- [ ] Mapping and templates never change the design (no edits in Canva's version history until you apply an update in Update Product).
+
+**Checklist for Update Product (Phase 3).** Work on a copy: duplicate the flyer design first.
+
+- [ ] In **Grid Mapper**, open each Food Sampling slot and press **Confirm all** (or confirm each field), then **Update** the template in the Templates tab. Only confirmed fields can be written.
+- [ ] **Update Product → Read page**, choose the Calgary Christmas template and a slot: the current names, size, price and units are shown, and "Template matches this page."
+- [ ] Change the English name and the price, **Review changes**: the before/after list shows only those texts.
+- [ ] **Apply** stays disabled until the box is ticked. Apply: the texts change in Canva with the same font, size, colour and position, and nothing else on the page changes. Ctrl+Z in Canva undoes it.
+- [ ] Try a price with different digits (e.g. 12.49 over 3.99) and a regular price; check the dollar/cents sizes and the "Reg. $" wording are kept.
+- [ ] Review a change, then edit that text in Canva, then Apply: the app refuses ("The design changed after your review") and nothing changes.
+- [ ] Lock one mapped element in Canva, **Read page again**: that field is disabled with "locked"; other fields still work.
 
 Templates you save live in the app's browser storage, which usually survives uploading a new bundle, but export JSON before testing a new version to be safe.
 
@@ -104,9 +143,13 @@ src/
 │   ├── fingerprint.ts                # find an element again without IDs
 │   ├── template.ts                   # template JSON schema, import validation
 │   ├── template_mapping.ts           # save/restore/validate templates on a page
-│   └── mapper_state.ts               # mapper reducer (regions, slots, fields)
+│   ├── mapper_state.ts               # mapper reducer (regions, slots, fields)
+│   ├── product_update.ts             # resolve a slot, validate, plan text changes
+│   ├── price_format.ts               # read/write prices and quantities in text
+│   └── text_edit.ts                  # smallest replacements between two texts
 ├── canva/                            # the only code that calls the SDK
 │   ├── read_page.ts                  # openDesign, read-only
+│   ├── apply_product_update.ts       # the only writer: replaceText + sync()
 │   └── use_canva_selection.ts        # selection.registerOnChange
 ├── storage/template_store.ts         # templates in local storage
 └── intents/design_editor/
@@ -114,7 +157,8 @@ src/
     ├── inspector/                    # Phase 1 inspector
     ├── workspace/                    # shared page + mapping + template state
     ├── grid_mapper/                  # miniature, region/slot/field panels
-    └── templates/                    # save, load and check, import/export
+    ├── templates/                    # save, load and check, import/export
+    └── product_update/               # Update Product tab
 styles/components.css                 # panel styles
 canva-app.json                        # app manifest: intent + permissions
 .github/workflows/build.yml           # CI: checks + downloadable bundle
@@ -219,7 +263,7 @@ So code changes show up without reloading the app:
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | App panel is blank or says it can't load | Check `npm start` is still running and the Development URL is exactly `http://localhost:8080`. Port 8080 in use? Set `CANVA_FRONTEND_PORT=8081` in `.env` and update the Development URL. |
 | "This page type is not supported"        | You're on a Docs page. Try a poster, flyer, social post or presentation.                                                                                                                  |
-| Error mentioning permissions             | Run `canva apps config push` (or enable **Read design content** in the Developer Portal), then close and reopen the app.                                                                  |
+| Error mentioning permissions             | Run `canva apps config push` (or enable **Read design content** and **Modify design content** in the Developer Portal), then close and reopen the app.                                    |
 | `canva apps doctor`                      | Runs the CLI's diagnostics on the project and suggests fixes.                                                                                                                             |
 
 ## Scripts
