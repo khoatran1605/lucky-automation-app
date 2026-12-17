@@ -1,0 +1,53 @@
+name: Build app bundle
+
+# Checks the app and builds the JavaScript bundle that is uploaded to Canva.
+# Download the "canva-app-bundle" artifact from the run's Summary page and
+# upload its app.js in the Canva Developer Portal (see README).
+
+on:
+  push:
+    branches:
+      - main
+      - "claude/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and type check
+        run: npm run lint:check
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: canva-app-bundle
+          path: |
+            dist/app.js
+            dist/messages_en.json
+          if-no-files-found: error
+          retention-days: 30

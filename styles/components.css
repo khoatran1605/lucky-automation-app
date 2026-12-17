@@ -47,3 +47,183 @@
 .groupChild {
   margin-inline-start: var(--ui-kit-space-200);
 }
+
+/* Grid mapper: page miniature */
+.miniatureScroller {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--ui-kit-color-ui-border);
+  border-radius: var(--ui-kit-radius-element-standard);
+  background: var(--ui-kit-color-ui-neutral-subtle-bg);
+}
+
+.miniature {
+  display: block;
+  height: auto;
+  min-width: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.miniature:focus-visible {
+  outline: 2px solid var(--ui-kit-color-ui-border-focused);
+  outline-offset: -2px;
+}
+
+.noPointer {
+  pointer-events: none;
+}
+
+.miniPage {
+  fill: #ffffff;
+}
+
+.miniText {
+  fill: rgba(30, 110, 230, 0.12);
+  stroke: rgba(30, 110, 230, 0.6);
+  stroke-width: 0.5;
+}
+
+.miniImage {
+  fill: rgba(120, 120, 120, 0.35);
+  stroke: rgba(80, 80, 80, 0.6);
+  stroke-width: 0.5;
+}
+
+.miniShape {
+  fill: rgba(200, 150, 40, 0.15);
+  stroke: rgba(200, 150, 40, 0.5);
+  stroke-width: 0.5;
+}
+
+.miniGroup {
+  fill: none;
+  stroke: rgba(120, 60, 200, 0.45);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 2;
+}
+
+.miniUnsupported {
+  fill: rgba(220, 50, 50, 0.08);
+  stroke: rgba(220, 50, 50, 0.5);
+  stroke-width: 0.5;
+  stroke-dasharray: 1 2;
+}
+
+.miniMapped {
+  fill: rgba(20, 160, 90, 0.25);
+  stroke: rgba(20, 160, 90, 0.9);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.miniRegion,
+.miniRegionSelected,
+.miniRegionDraft {
+  fill: rgba(125, 42, 232, 0.06);
+  stroke: #7d2ae8;
+  stroke-width: 1.5;
+  cursor: move;
+}
+
+.miniRegionSelected {
+  fill: rgba(125, 42, 232, 0.12);
+  stroke-width: 2.5;
+}
+
+.miniRegionDraft {
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.miniSlot,
+.miniSlotSelected,
+.miniSlotDisabled {
+  fill: transparent;
+  stroke: rgba(125, 42, 232, 0.8);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.miniSlotSelected {
+  fill: rgba(255, 196, 0, 0.12);
+  stroke: #e0a100;
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+.miniSlotDisabled {
+  fill: rgba(0, 0, 0, 0.12);
+  stroke: rgba(0, 0, 0, 0.3);
+}
+
+.miniSlotNumber {
+  fill: #7d2ae8;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.miniCandidate,
+.miniCandidateFlagged {
+  fill: rgba(255, 196, 0, 0.15);
+  stroke: #e0a100;
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.miniCandidateFlagged {
+  stroke: #d9480f;
+  stroke-dasharray: 3 2;
+}
+
+.miniCanvaSelection {
+  fill: none;
+  stroke: #0b84ff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.miniElementSelected {
+  fill: rgba(11, 132, 255, 0.2);
+  stroke: #0b84ff;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.miniHandle {
+  fill: #ffffff;
+  stroke: #7d2ae8;
+  stroke-width: 1.5;
+  cursor: nwse-resize;
+}
+
+/* Grid mapper: panels */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-kit-space-100);
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--ui-kit-space-050);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-kit-space-100);
+}
+
+.legendSwatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+}

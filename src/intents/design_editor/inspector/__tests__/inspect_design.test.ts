@@ -3,7 +3,7 @@ import { openDesign } from "@canva/design";
 import {
   inspectCurrentPage,
   inspectPage,
-} from "src/intents/design_editor/inspect_design";
+} from "src/intents/design_editor/inspector/inspect_design";
 
 // Minimal stand-in for the SDK's list type: only the methods the inspector uses.
 const list = <T>(items: T[]) => ({
